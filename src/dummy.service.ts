@@ -1,27 +1,21 @@
 import { Injectable } from "@nestjs/common";
-import { Database } from "./connection/database";
+import { User } from "./model/user.model";
 
 @Injectable()
 export class DummyService {
-  constructor(private readonly db: Database) {}
-
   async getUsers() {
-    return this.db.table("users").select(["id", "name"]).get();
+    return User.findAll();
   }
 
   async addUser(id: number, name: string) {
-    return this.db.table("users").insert({ id, name }).execute();
+    return User.insert({ id, name });
   }
 
   async updateUser(id: number, name: string) {
-    return this.db
-      .table("users")
-      .update({ name })
-      .where("id", "=", id)
-      .execute();
+    return User.update({ id }, { name });
   }
 
   async deleteUser(id: number) {
-    return this.db.table("users").delete().where("id", "=", id).execute();
+    return User.delete({ id });
   }
 }
