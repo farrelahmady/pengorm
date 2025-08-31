@@ -16,7 +16,7 @@ export class Database implements IDatabaseConnection {
     switch (config.type) {
       case "postgres":
         this.db = new PostgresConnection(config);
-        this.queryBuilder = new PostgresQueryBuilder(this.db);
+        this.queryBuilder = new PostgresQueryBuilder(this);
         break;
       // case "mysql":
       //   this.db = new MySqlConnection(config);
