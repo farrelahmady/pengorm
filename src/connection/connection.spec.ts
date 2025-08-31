@@ -1,65 +1,98 @@
-import { Connection, ConnectionConfig } from "./connection";
+import { Database } from "./database";
+import { ConnectionConfig } from "./interface";
 
 describe("Connection", () => {
   describe("Postgres", () => {
-    it("should fail to connect with wrong config", async () => {
-      const config: ConnectionConfig = {
-        type: "postgres",
-        host: "localhost",
-        port: 5432,
-        user: "wronguser",
-        password: "wrongpass",
-        database: "wrongdb",
-      };
-      const conn = new Connection(config);
-      await expect(conn.connect()).rejects.toThrow();
+    const config: ConnectionConfig = {
+      type: "postgres",
+      host: "localhost",
+      port: 5432,
+      user: "root",
+      password: "",
+      database: "test",
+    };
+
+    it("should query users by id", async () => {
+      const db = new Database(config);
+      await db.connect();
+
+      const result = await db
+        .table("users")
+        .select(["id", "name"])
+        .where("id", "=", 1)
+        .get();
+
+      expect(Array.isArray(result)).toBe(true);
+      if (result.length > 0) {
+        expect(result[0]).toHaveProperty("id");
+        expect(result[0]).toHaveProperty("name");
+      }
+
+      await db.close();
     });
 
-    it("should connect successfully with correct config", async () => {
-      const config: ConnectionConfig = {
-        type: "postgres",
-        host: "localhost",
-        port: 5432,
-        user: "root",
-        password: "",
-        database: "test",
-      };
-      const conn = new Connection(config);
-      await expect(conn.connect()).resolves.toBeUndefined();
+    it("should insert a user", async () => {
+      const db = new Database(config);
+      await db.connect();
+
+      const insertResult = await db
+        .table("users")
+        .insert({ id: 99, name: "TestUser" })
+        .execute();
+      expect(insertResult.affectedRows).toBeGreaterThanOrEqual(1);
+
+      const result = await db
+        .table("users")
+        .select(["id", "name"])
+        .where("id", "=", 99)
+        .get();
+      expect(result.length).toBe(1);
+      expect(result[0].name).toBe("TestUser");
+
+      await db.close();
     });
 
-    it("should commit transaction in postgres", async () => {
-      const config: ConnectionConfig = {
-        type: "postgres",
-        host: "localhost",
-        port: 5432,
-        user: "root",
-        password: "",
-        database: "test",
-      };
-      const conn = new Connection(config);
-      await conn.connect();
+    it("should update a user", async () => {
+      const db = new Database(config);
+      await db.connect();
 
-      await conn.beginTransaction();
-      const insertResult = await conn.execute(
-        "INSERT INTO users (name) VALUES ($1)",
-        ["commit_test"]
-      );
+      const updateResult = await db
+        .table("users")
+        .update({ name: "UpdatedUser" })
+        .where("id", "=", 99)
+        .execute();
+      expect(updateResult.affectedRows).toBeGreaterThanOrEqual(1);
 
-      expect(insertResult.affectedRows).toBeGreaterThan(0);
-      await conn.commit();
+      const result = await db
+        .table("users")
+        .select(["id", "name"])
+        .where("id", "=", 99)
+        .get();
+      expect(result.length).toBe(1);
+      expect(result[0].name).toBe("UpdatedUser");
 
-      // Data seharusnya ada
-      const result = await conn.query("SELECT * FROM users WHERE name = $1", [
-        "commit_test",
-      ]);
-      console.log(result);
+      await db.close();
+    });
 
-      expect(result.length).toBeGreaterThan(0);
+    it("should delete a user", async () => {
+      const db = new Database(config);
+      await db.connect();
 
-      // Bersihkan data
-      await conn.query("DELETE FROM users WHERE name = $1", ["commit_test"]);
-      await conn.close();
+      const deleteResult = await db
+        .table("users")
+        .delete()
+        .where("id", "=", 99)
+        .execute();
+      expect(deleteResult.affectedRows).toBeGreaterThanOrEqual(1);
+
+      const result = await db
+        .table("users")
+        .select(["id", "name"])
+        .where("id", "=", 99)
+        .get();
+      expect(result.length).toBe(0);
+
+      await db.close();
     });
   });
 });

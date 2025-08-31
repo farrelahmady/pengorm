@@ -1,5 +1,10 @@
-import { ConnectionConfig, Pool, PoolClient } from "pg";
-import { IDatabaseConnection, QueryResult, QueryResultRow } from "./connection";
+import { Pool, PoolClient } from "pg";
+import {
+  ConnectionConfig,
+  IDatabaseConnection,
+  QueryResult,
+  QueryResultRow,
+} from "./interface";
 
 export class PostgresConnection implements IDatabaseConnection {
   private pool: Pool;
@@ -8,7 +13,6 @@ export class PostgresConnection implements IDatabaseConnection {
 
   constructor(config: ConnectionConfig) {
     console.log("Creating postgres connection...");
-
     this.pool = new Pool(config);
   }
 
